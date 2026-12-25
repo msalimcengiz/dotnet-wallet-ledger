@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Runs the .NET SDK in a container, so only Docker is needed. Testcontainers inside it
+# starts SQL Server as a sibling container through the Docker socket; this script makes
+# its mapped port reachable from the build container on each kind of Docker setup.
+# With the .NET 10 SDK installed you can simply run `dotnet test` instead.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+net=(--network host -e TESTCONTAINERS_HOST_OVERRIDE=localhost)
+if docker info --format '{{.OperatingSystem}}' 2>/dev/null | grep -q "Docker Desktop"; then
+  # Docker Desktop: host networking is off by default; reach the ports through the host.
+  net=(--add-host host.docker.internal:host-gateway -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal)
+fi
+
+exec docker run --rm "${net[@]}" \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD":/src -v ledger-nuget:/root/.nuget/packages -w /src \
+  -e DOTNET_CLI_TELEMETRY_OPTOUT=1 -e DOTNET_NOLOGO=1 \
+  mcr.microsoft.com/dotnet/sdk:10.0 dotnet "$@"

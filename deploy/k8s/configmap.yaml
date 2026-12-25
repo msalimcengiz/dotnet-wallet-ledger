@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ledger
+data:
+  Ledger__DefaultStrategy: Pessimistic
+  Ledger__AllowStrategyOverride: "false"
+  Ledger__MaxAttempts: "8"
+  Jwt__Issuer: wallet-ledger
+  Jwt__Audience: wallet-ledger

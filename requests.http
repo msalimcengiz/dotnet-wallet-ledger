@@ -1,0 +1,64 @@
+# Try the API by hand after `make up` (VS Code REST Client / JetBrains HTTP client).
+# The teller account below is seeded by docker-compose for local demos only.
+@api = http://localhost:8095
+
+### 1. Register and log in
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "alice@example.com", "password": "correct-horse-battery" }
+
+###
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "alice@example.com", "password": "correct-horse-battery" }
+
+###
+# @name teller
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "teller@ledger.local", "password": "Teller-demo-only-1" }
+
+### 2. Open two accounts
+# @name main
+POST {{api}}/accounts
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Main", "currency": "TRY" }
+
+###
+# @name savings
+POST {{api}}/accounts
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "name": "Savings", "currency": "TRY" }
+
+### 3. Teller deposits 1000
+POST {{api}}/deposits
+Authorization: Bearer {{teller.response.body.accessToken}}
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+
+{ "accountId": "{{main.response.body.id}}", "amount": 1000 }
+
+### 4. Transfer. Send it twice: the second answer is 200 with Idempotent-Replayed: true
+POST {{api}}/transfers
+Authorization: Bearer {{login.response.body.accessToken}}
+Idempotency-Key: rent-2026-12
+X-Ledger-Strategy: Optimistic
+Content-Type: application/json
+
+{ "fromAccountId": "{{main.response.body.id}}", "toAccountId": "{{savings.response.body.id}}", "amount": 250.75, "reference": "Rent" }
+
+### 5. Statement (newest first; pass nextBefore as ?before= for the next page)
+GET {{api}}/accounts/{{main.response.body.id}}/statement?limit=20
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### 6. Do the books balance?
+GET {{api}}/admin/trial-balance
+Authorization: Bearer {{teller.response.body.accessToken}}

@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+.git/
+tests/
+bench/
+chaos/
+demo/
+docs/

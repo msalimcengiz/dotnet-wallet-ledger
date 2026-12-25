@@ -1,0 +1,13 @@
+bin/
+obj/
+.idea/
+.vs/
+*.user
+TestResults/
+bench/results/*.json
+chaos/results/*.json
+chaos/results/*.txt
+rendered.yaml
+.demo-state/
+__pycache__/
+.env
